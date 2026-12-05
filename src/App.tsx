@@ -23,6 +23,7 @@ type Membership = Database['public']['Tables']['conversation_members']['Row']
 type Message = Database['public']['Tables']['messages']['Row']
 type View = 'messages' | 'discover'
 type ActiveConversation = { id: string; otherUser: Profile }
+const siteBase = import.meta.env.BASE_URL
 
 const initials = (name: string) =>
   name
@@ -35,7 +36,7 @@ const initials = (name: string) =>
 function SetupScreen() {
   return (
     <main className="setup-page">
-      <a className="brand setup-brand" href="/" aria-label="NEXO accueil">
+      <a className="brand setup-brand" href={siteBase} aria-label="NEXO accueil">
         <span className="brand-mark">n</span>
         <span>NEXO</span>
       </a>
@@ -98,7 +99,7 @@ function AuthScreen() {
 
   return (
     <main className="auth-page">
-      <a className="brand auth-brand" href="/" aria-label="NEXO accueil">
+      <a className="brand auth-brand" href={siteBase} aria-label="NEXO accueil">
         <span className="brand-mark">n</span><span>NEXO</span>
       </a>
       <div className="auth-layout">
@@ -368,7 +369,7 @@ function App() {
   return (
     <main className="app-shell">
       <aside className="sidebar">
-        <a className="brand sidebar-brand" href="/" aria-label="NEXO accueil"><span className="brand-mark">n</span><span>NEXO</span></a>
+        <a className="brand sidebar-brand" href={siteBase} aria-label="NEXO accueil"><span className="brand-mark">n</span><span>NEXO</span></a>
         <div className="sidebar-label">TON ESPACE</div>
         <nav className="main-nav" aria-label="Navigation principale">
           <button className={view === 'messages' ? 'nav-item active' : 'nav-item'} onClick={() => setView('messages')}><MessageCircle size={18} /><span>Messages</span><span className="nav-count">{conversations.length.toString().padStart(2, '0')}</span></button>
