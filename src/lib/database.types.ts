@@ -104,6 +104,10 @@ export interface Database {
     }
     Views: Record<string, never>
     Functions: {
+      send_friend_request: {
+        Args: { other_user_id: string }
+        Returns: string
+      }
       create_direct_conversation: {
         Args: { other_user_id: string }
         Returns: string

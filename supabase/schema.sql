@@ -47,6 +47,49 @@ create table public.messages (
 create index messages_conversation_created_at
   on public.messages (conversation_id, created_at);
 
+create or replace function public.send_friend_request(other_user_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_user_id uuid := auth.uid();
+  existing_request_id uuid;
+  existing_status text;
+begin
+  if current_user_id is null or other_user_id is null or current_user_id = other_user_id then
+    raise exception 'Invalid friend request';
+  end if;
+
+  select id, status
+    into existing_request_id, existing_status
+  from public.friend_requests
+  where (sender_id = current_user_id and recipient_id = other_user_id)
+     or (sender_id = other_user_id and recipient_id = current_user_id);
+
+  if existing_status = 'pending' then
+    raise exception 'Friend request is already pending';
+  elsif existing_status = 'accepted' then
+    raise exception 'You are already friends';
+  elsif existing_request_id is not null then
+    update public.friend_requests
+    set sender_id = current_user_id,
+        recipient_id = other_user_id,
+        status = 'pending',
+        updated_at = now()
+    where id = existing_request_id;
+    return existing_request_id;
+  end if;
+
+  insert into public.friend_requests (sender_id, recipient_id)
+  values (current_user_id, other_user_id)
+  returning id into existing_request_id;
+
+  return existing_request_id;
+end;
+$$;
+
 create or replace function public.create_profile_for_new_user()
 returns trigger
 language plpgsql
@@ -144,6 +187,8 @@ end;
 $$;
 
 revoke all on function public.create_profile_for_new_user() from public, anon, authenticated;
+revoke all on function public.send_friend_request(uuid) from public, anon;
+grant execute on function public.send_friend_request(uuid) to authenticated;
 revoke all on function public.is_conversation_member(uuid) from public, anon;
 grant execute on function public.is_conversation_member(uuid) to authenticated;
 revoke all on function public.create_direct_conversation(uuid) from public, anon;
@@ -167,18 +212,6 @@ create policy "Members can update their own profile"
 create policy "Members can see their own friend requests"
   on public.friend_requests for select to authenticated
   using ((select auth.uid()) in (sender_id, recipient_id));
-
-create policy "Members can send friend requests"
-  on public.friend_requests for insert to authenticated
-  with check (
-    sender_id = (select auth.uid())
-    and sender_id <> recipient_id
-    and not exists (
-      select 1 from public.friend_requests as existing
-      where existing.sender_id in (friend_requests.sender_id, friend_requests.recipient_id)
-        and existing.recipient_id in (friend_requests.sender_id, friend_requests.recipient_id)
-    )
-  );
 
 create policy "Recipients can respond to pending requests"
   on public.friend_requests for update to authenticated
@@ -224,7 +257,6 @@ revoke all on public.profiles, public.friend_requests, public.conversations,
 grant select on public.profiles to authenticated;
 grant update (username, display_name, bio, updated_at) on public.profiles to authenticated;
 grant select on public.friend_requests to authenticated;
-grant insert (sender_id, recipient_id) on public.friend_requests to authenticated;
 grant update (status, updated_at) on public.friend_requests to authenticated;
 grant select on public.conversations, public.conversation_members to authenticated;
 grant select on public.messages to authenticated;

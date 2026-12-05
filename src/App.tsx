@@ -269,7 +269,7 @@ function App() {
   const visibleProfiles = profiles.filter((profile) =>
     profile.id !== user?.id &&
     !friendIds.has(profile.id) &&
-    !requestByProfile.has(profile.id) &&
+    !['pending', 'accepted'].includes(requestByProfile.get(profile.id)?.status ?? '') &&
     `${profile.display_name} ${profile.username}`.toLowerCase().includes(search.toLowerCase()))
 
   const activateConversation = (conversation: ActiveConversation | null) => {
@@ -282,8 +282,7 @@ function App() {
     setBusy(true)
     setError('')
     try {
-      const { error: requestError } = await supabase.from('friend_requests')
-        .insert({ sender_id: user.id, recipient_id: profile.id })
+      const { error: requestError } = await supabase.rpc('send_friend_request', { other_user_id: profile.id })
       if (requestError) throw requestError
       await loadWorkspace()
     } catch (caught) {
@@ -428,7 +427,7 @@ function App() {
                 const request = requestByProfile.get(profile.id)
                 return <article className="person-card" key={profile.id}>
                   <div className={`person-cover cover-${index % 4}`}><span className="cover-star">✳</span><span className={`avatar person-avatar avatar-${profile.username.charCodeAt(0) % 5}`}>{initials(profile.display_name)}</span></div>
-                  <div className="person-content"><div className="person-name-row"><h3>{profile.display_name}</h3><span className="member-tag">MEMBRE</span></div><p className="person-handle">@{profile.username}</p><p className="person-bio">{profile.bio || 'Ici pour faire de nouvelles rencontres.'}</p><button className={request?.status === 'declined' ? 'add-friend-button' : 'add-friend-button'} disabled={busy || request?.status === 'pending'} onClick={() => void sendFriendRequest(profile)}>{request?.status === 'pending' ? <><Clock3 size={15} /> Demande envoyée</> : <><UserRoundPlus size={15} /> Ajouter</>}</button></div>
+                  <div className="person-content"><div className="person-name-row"><h3>{profile.display_name}</h3><span className="member-tag">MEMBRE</span></div><p className="person-handle">@{profile.username}</p><p className="person-bio">{profile.bio || 'Ici pour faire de nouvelles rencontres.'}</p><button className="add-friend-button" disabled={busy || request?.status === 'pending'} onClick={() => void sendFriendRequest(profile)}>{request?.status === 'pending' ? <><Clock3 size={15} /> Demande envoyée</> : <><UserRoundPlus size={15} /> Ajouter</>}</button></div>
                 </article>
               })}
             </div>

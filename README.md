@@ -43,6 +43,7 @@ The Supabase anon/publishable key is intended for browser apps; never add a `ser
 ## Supabase notes
 
 - The SQL schema turns on Row Level Security (RLS). Members can discover registered profiles, but only conversation members can read its messages.
+- If you already installed the schema, run [`supabase/migrations/20261205200539_friend_requests.sql`](./supabase/migrations/20261205200539_friend_requests.sql) in the Supabase SQL Editor to enable friend requests and let someone retry after a declined request. New projects should run [`supabase/schema.sql`](./supabase/schema.sql) as usual.
 - Direct messages require an accepted friend request. The `create_direct_conversation` database function enforces that rule.
 - The schema enables Realtime for `messages`. If the Supabase SQL editor says the table is already in the `supabase_realtime` publication, remove the final `alter publication ... add table` statement and run the rest of the script.
 - To test sign-up without a confirmation email, open **Authentication → Providers → Email** in Supabase and turn off email confirmation for your development project. Re-enable it before a public launch.
